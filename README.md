@@ -5,32 +5,45 @@ Proyecto del curso de Ciencia de Datos (VIII semestre), Facultad de Ingeniería 
 **Autora:** Beatriz Umiña Machaca
 
 ## Problema
-
 ¿Qué factores explican el ingreso laboral mensual de los ocupados de la región Puno, y qué tan bien podemos interpretar lo que aprende un modelo de machine learning?
 
 ## Datos
+- ENAHO 2025, módulo 500 (Empleo e Ingresos), INEI.
+- Ocupados de Puno con ingreso reportado: 1043 (de 1714 ocupados).
+- Objetivo: `log(ingreso_mensual)`, con `ingreso_mensual = (I524A1 o I530A) / 12`.
+- Detalle de variables en `docs/diccionario_variables.md`.
 
-- Fuente: Encuesta Nacional de Hogares (ENAHO) 2025, **módulo 500 (Empleo e Ingresos)**, INEI.
-- Población de estudio: personas ocupadas de Puno (`OCU500 == 1`, `UBIGEO` que empieza con 21) con ingreso reportado.
-- Variable objetivo: `ingreso_mensual = (I524A1 + I530A) / 12`. Las variables `I524A1` e `I530A` están imputadas, deflactadas y anualizadas, por eso se dividen entre 12. Se modela `log(ingreso_mensual)`.
-- Variables explicativas candidatas: sexo (`P207`), edad (`P208A`), nivel educativo (`P301A`), estado civil (`P209`), categoría ocupacional (`P507`), registro en SUNAT (`P510A1`), horas trabajadas (`I513T`), años en la ocupación (`P513A1`), estrato (`ESTRATO`) y autoidentificación étnica (`P558C`).
+## Resultados
+| Modelo | R² validación cruzada | R² prueba | RMSE | MAE |
+|---|---|---|---|---|
+| Regresión lineal | 0.454 | 0.338 | 1.191 | 0.801 |
+| Random Forest | 0.479 | 0.326 | 1.201 | 0.781 |
+| XGBoost | 0.531 | 0.358 | 1.173 | 0.738 |
 
-## Método
+RMSE y MAE están en escala logarítmica.
 
-1. Modelo de referencia: regresión lineal.
-2. Modelos no lineales: Random Forest y XGBoost.
-3. Interpretabilidad: coeficientes, importancia por permutación, gráficos de dependencia parcial (PDP) y valores SHAP.
-4. Comparación de modelos con validación cruzada.
+- XGBoost predice mejor, aunque su R² en prueba es menor que en validación cruzada.
+- En XGBoost pesan más la categoría ocupacional, las horas trabajadas y el nivel educativo.
+- SHAP: vivir en área rural y ser mujer tienden a reducir el ingreso predicho.
+- La identidad étnica casi no aporta a la predicción en este modelo.
+
+## Limitaciones
+- Las explicaciones describen lo que aprendió el modelo; no demuestran causalidad.
+- Muchos independientes agropecuarios no tienen ingreso en el módulo 500 y quedan fuera, así que el campo está subrepresentado.
+- Los trabajadores familiares no remunerados no entran por no tener ingreso.
+- La partición no agrupa a las personas por hogar ni conglomerado.
 
 ## Cómo reproducir
+1. `git clone https://github.com/beatriz575/interpretabilidad-enaho-puno.git`
+2. `pip install -r requirements.txt`
+3. Descargar el módulo 500 de la ENAHO 2025 (microdatos del INEI) y colocar `Enaho01a-2025-500.csv` en `data/raw/`.
+4. Ejecutar en orden:
 
-1. Clonar el repositorio:
-   `git clone https://github.com/beatriz575/interpretabilidad-enaho-puno.git`
-2. Instalar las dependencias:
-   `pip install -r requirements.txt`
-3. Descargar el módulo 500 de la ENAHO 2025 desde la página de microdatos del INEI y colocar `Enaho01a-2025-500.csv` en `data/raw/`.
-4. Ejecutar los notebooks en orden desde la carpeta `notebooks/`.
+        python src/01_extraer_puno.py
+        python src/02_limpiar_datos.py
+        python src/03_exploracion.py
+        python src/04_modelos.py
+        python src/05_interpretacion_global.py
+        python src/06_shap.py
 
-## Estado del proyecto
-
-En desarrollo. Los resultados se irán agregando por etapas del proceso de ciencia de datos.
+Los gráficos y tablas quedan en `resultados/`.
